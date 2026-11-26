@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#02060C" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>JARVIS AI</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="hud-shell">
+    <!-- Top HUD Telemetry Bar -->
+    <header class="hud-header">
+      <div class="brand-block">
+        <div class="brand-title">J.A.R.V.I.S. // PWA HUD</div>
+        <div id="connectionStatus" class="brand-sub status-warn">API KEY REQUIRED</div>
+      </div>
+
+      <div class="header-actions">
+        <button id="langToggleBtn" class="hud-pill" type="button" title="Switch Voice Language">
+          HI / HINGLISH
+        </button>
+        <button id="autoSpeakBtn" class="icon-btn active" type="button" aria-label="Toggle Voice Output" title="Voice Output On/Off">
+          🔊
+        </button>
+        <button id="settingsBtn" class="icon-btn" type="button" aria-label="Open Settings" title="Settings">
+          ⚙️
+        </button>
+      </div>
+    </header>
+
+    <!-- Install PWA Banner (shown automatically when Chrome allows install) -->
+    <div id="installBanner" class="install-banner hidden">
+      <span>Install JARVIS AI on your Home Screen</span>
+      <button id="installPwaBtn" class="btn-cyan-sm" type="button">Install</button>
+    </div>
+
+    <!-- Central Arc Reactor Voice Core -->
+    <section class="orb-section">
+      <div class="orb-wrapper">
+        <canvas id="orbCanvas" width="280" height="280"></canvas>
+        <div id="orbStateLabel" class="orb-state-label">CORE ONLINE</div>
+      </div>
+      <div id="liveTranscript" class="live-transcript hidden"></div>
+    </section>
+
+    <!-- Voice Output Equalizer Indicator -->
+    <div id="voiceIndicator" class="voice-indicator hidden">
+      <div class="voice-indicator-left">
+        <span class="voice-dot"></span>
+        <span>JARVIS VOICE ACTIVE</span>
+        <div class="eq-bars" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+      <button id="stopSpeakBtn" class="btn-stop" type="button">STOP</button>
+    </div>
+
+    <!-- Quick Action HUD Bar -->
+    <nav class="quick-actions" aria-label="Quick Actions">
+      <button id="openAppsBtn" class="chip-btn" type="button">Apps</button>
+      <button id="openCallBtn" class="chip-btn" type="button">Call</button>
+      <button id="openSmsBtn" class="chip-btn" type="button">SMS</button>
+      <button id="voiceLoopBtn" class="chip-btn" type="button">Loop: OFF</button>
+      <button id="resetChatBtn" class="chip-btn" type="button">Reset</button>
+    </nav>
+
+    <!-- Chat History -->
+    <main id="chatContainer" class="chat-container" aria-live="polite"></main>
+
+    <!-- Bottom Input & Glowing Microphone Deck -->
+    <footer class="input-deck">
+      <form id="textForm" class="text-form">
+        <input
+          id="textInput"
+          type="text"
+          autocomplete="off"
+          placeholder="Hindi, Hinglish ya English mein likhein..."
+          aria-label="Message JARVIS"
+        />
+        <button id="sendBtn" class="send-btn" type="submit" aria-label="Send message">➤</button>
+      </form>
+
+      <button id="micBtn" class="mic-btn" type="button" aria-label="Activate Microphone">
+        <span class="mic-icon">🎙️</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>JARVIS // SYSTEM CONFIG</h2>
+        <button class="close-modal" data-close="settingsModal" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="hint-text">
+          Get a free Gemini API key from <strong>aistudio.google.com</strong>. Your key is saved only in this phone's browser storage.
+        </p>
+
+        <label class="field-label" for="apiKeyInput">Gemini API Key</label>
+        <input id="apiKeyInput" type="password" placeholder="AIza..." autocomplete="off" />
+
+        <label class="field-label" for="modelSelect">Gemini Model</label>
+        <select id="modelSelect">
+          <option value="gemini-3.8-flash">gemini-3.8-flash (Recommended)</option>
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast / Lightweight)</option>
+          <option value="gemini-4-hydrogen">gemini-4-hydrogen</option>
+        </select>
+
+        <div class="divider"></div>
+
+        <div class="field-label">Voice Engine Status</div>
+        <p id="ttsStatusText" class="status-info">Checking Hindi TTS voices...</p>
+        <p id="sttStatusText" class="status-info"></p>
+        <p id="contactApiStatus" class="status-info"></p>
+
+        <div class="divider"></div>
+
+        <div class="field-label">PWA App Icons (For Chrome Home Screen Install)</div>
+        <p class="hint-text">
+          Tap below to download <strong>icon-192.png</strong> and <strong>icon-512.png</strong> directly to your phone and upload them beside <code>index.html</code>.
+        </p>
+        <button id="downloadIconsBtn" class="btn-outline" type="button">Download 192 &amp; 512 PNG Icons</button>
+      </div>
+      <div class="modal-footer">
+        <button id="clearKeyBtn" class="btn-danger-outline" type="button">Clear Key</button>
+        <button id="saveSettingsBtn" class="btn-cyan" type="button">Save Config</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Supported Phone Apps Modal -->
+  <div id="appsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>SUPPORTED PHONE APPS</h2>
+        <button class="close-modal" data-close="appsModal" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="hint-text">Tap any link below—Android Chrome will open the installed app automatically.</p>
+        <div id="appsGrid" class="apps-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Call Dialer Modal -->
+  <div id="callModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>CALL PROTOCOL // DIALER</h2>
+        <button class="close-modal" data-close="callModal" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="callContactHint" class="hint-text"></p>
+        <button id="pickCallContactBtn" class="btn-outline" type="button">👤 Pick Contact from Phone</button>
+        <label class="field-label" for="callPhoneInput">Phone Number</label>
+        <input id="callPhoneInput" type="tel" placeholder="+91 9876543210" />
+      </div>
+      <div class="modal-footer">
+        <button class="btn-outline close-modal" data-close="callModal" type="button">Cancel</button>
+        <a id="confirmCallLink" class="btn-cyan link-btn" href="#">Open Phone Dialer</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- SMS Composer Confirmation Modal -->
+  <div id="smsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>CONFIRM SMS DISPATCH</h2>
+        <button class="close-modal" data-close="smsModal" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="smsContactHint" class="hint-text"></p>
+        <button id="pickSmsContactBtn" class="btn-outline" type="button">👤 Pick Contact from Phone</button>
+        <label class="field-label" for="smsPhoneInput">Recipient Phone Number</label>
+        <input id="smsPhoneInput" type="tel" placeholder="+91 9876543210" />
+        <label class="field-label" for="smsBodyInput">Message</label>
+        <textarea id="smsBodyInput" rows="3" placeholder="Type your SMS message..."></textarea>
+        <p class="hint-text">JARVIS asks confirmation first, then opens your phone's SMS app pre-filled.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-outline close-modal" data-close="smsModal" type="button">Cancel</button>
+        <a id="confirmSmsLink" class="btn-cyan link-btn" href="#">Confirm &amp; Open SMS</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

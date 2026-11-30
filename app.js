@@ -481,15 +481,7 @@
   // 6. Gemini AI Integration + Session Memory
   // ---------------------------------------------------------------------------
   async function callGemini(userText) {
-    const apiKey = (localStorage.getItem(STORAGE_KEY_API) || "").trim();
     const model = localStorage.getItem(STORAGE_KEY_MODEL) || DEFAULT_MODEL;
-
-    if (!apiKey) {
-      addChatMessage("SYSTEM", "Please add your Gemini API key in Settings (⚙️) first.", true);
-      openModal("settingsModal");
-      return null;
-    }
-
     const systemPrompt = [
       "You are J.A.R.V.I.S., a smart, polite Iron Man-inspired AI assistant running as a mobile web app.",
       "Reply naturally in conversational Hindi written in Devanagari script (keeping common English words natural where appropriate) so Hindi Text-to-Speech pronounces it clearly, unless the user explicitly asks for pure English.",
@@ -524,17 +516,16 @@
           required: ["reply", "action", "target", "query", "message"]
         }
       }
-    };
-
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-    const response = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey
-      },
-      body: JSON.stringify(payload)
-    });
+    };const response = await fetch(
+  "https://still-resonance-6ef4.mahijitu878.workers.dev",
+  {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ model, payload })
+  }
+);
 
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
